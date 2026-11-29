@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 from pywikibot import Page, Site
 from pywikibot.pagegenerators import GeneratorFactory
@@ -15,6 +16,11 @@ import json
 
 
 s = Site()
+
+ignoreList = json.loads(Page(s, "Module:BotIgnoreList/data.json").text)
+#Turn item into correct format if someone decided to use direct link instead of proper format
+for i in range(len(ignoreList)):
+    ignoreList[i] = unquote(ignoreList[i]).replace("_", " ").removeprefix("https://bluearchive.wiki/wiki/")
 
 
 json_cache: dict[str | tuple[str, ...], Any] = {}
@@ -267,6 +273,9 @@ def save_page(page: Page | str, text: str, summary: str = "update page page"):
         page = Page(s, page)
     if page.text.strip() == text.strip():
         return
+    for entries in ignoreList:
+        if page.title() == entries or (entries.endswith("/*") and page.title().startswith(entries[:-1])):
+            return
     page.text = text
     page.save(summary=summary)
 
